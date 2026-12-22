@@ -96,11 +96,22 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       data: sanitizeUser(user),
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Database error.";
+    // Mongo duplicate-key race (pre-checked findOne can miss a concurrent insert)
+    const duplicate = (error as { code?: number })?.code === 11000;
+    if (duplicate) {
+      res.status(409).json({
+        success: false,
+        message: "A user with this email already exists.",
+        errors: ["Email already registered."],
+      });
+      return;
+    }
+    // Never echo raw driver/library errors to the client.
+    console.error("register failed:", error);
     res.status(500).json({
       success: false,
       message: "Unable to register user.",
-      errors: [message],
+      errors: ["An unexpected server error occurred."],
     });
   }
 };
@@ -143,6 +154,16 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    // Admin-suspended accounts must not be able to obtain new sessions.
+    if (user.isActive === false) {
+      res.status(403).json({
+        success: false,
+        message: "This account has been deactivated.",
+        errors: ["Contact support for assistance."],
+      });
+      return;
+    }
+
     const accessToken = generateAccessToken(user);
     const rawRefreshToken = await createRefreshTokenSession(user._id);
 
@@ -157,11 +178,11 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Database error.";
+    console.error("login failed:", error);
     res.status(500).json({
       success: false,
       message: "Unable to log in.",
-      errors: [message],
+      errors: ["An unexpected server error occurred."],
     });
   }
 };
@@ -208,6 +229,17 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
+    // A suspended account must not receive rotated tokens.
+    if (user.isActive === false) {
+      clearRefreshCookie(res);
+      res.status(401).json({
+        success: false,
+        message: "This account has been deactivated.",
+        errors: ["Session terminated."],
+      });
+      return;
+    }
+
     const accessToken = generateAccessToken(user);
 
     setRefreshCookie(res, newRawToken);
@@ -221,11 +253,11 @@ export const refresh = async (req: Request, res: Response): Promise<void> => {
       },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
+    console.error("refresh failed:", error);
     res.status(500).json({
       success: false,
       message: "Unable to refresh token.",
-      errors: [message],
+      errors: ["An unexpected server error occurred."],
     });
   }
 };
@@ -248,11 +280,11 @@ export const logout = async (req: Request, res: Response): Promise<void> => {
   } catch (error: unknown) {
     // Even on error, clear the cookie so the client is unauthenticated
     clearRefreshCookie(res);
-    const message = error instanceof Error ? error.message : "Server error.";
+    console.error("logout failed:", error);
     res.status(500).json({
       success: false,
       message: "Logout encountered an error.",
-      errors: [message],
+      errors: ["An unexpected server error occurred."],
     });
   }
 };
@@ -288,11 +320,11 @@ export const me = async (req: Request, res: Response): Promise<void> => {
       data: sanitizeUser(user),
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Database error.";
+    console.error("me failed:", error);
     res.status(500).json({
       success: false,
       message: "Unable to retrieve current user.",
-      errors: [message],
+      errors: ["An unexpected server error occurred."],
     });
   }
 };

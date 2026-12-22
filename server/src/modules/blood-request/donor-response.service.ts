@@ -72,7 +72,10 @@ export const discoverRequestsForDonor = async (
       .sort({ urgency: 1, requiredAt: 1 })  // critical first, then soonest
       .skip(skip)
       .limit(limit)
-      .populate("requestedBy", "firstName lastName email role")
+      // Donors browsing discovered requests never need other donors' response
+      // sub-documents (donor names/notes) — project them out server-side.
+      .select("-donorResponses")
+      .populate("requestedBy", "firstName lastName role")
       .lean(),
     BloodRequest.countDocuments(filter),
   ]);
@@ -249,19 +252,20 @@ export const getResponsesForRequest = async (
   }
 
   const doc = await BloodRequest.findById(requestId)
-    .populate("requestedBy", "firstName lastName email role")
+    .populate("requestedBy", "firstName lastName role")
     .populate("donorResponses.donorId", "firstName lastName bloodGroup isVerified");
 
   if (!doc) {
     throw Object.assign(new Error("Blood request not found."), { statusCode: 404 });
   }
 
-  // Authorization: owner or admin may view responses
+  // Authorization: only the request owner or an admin may view donor responses.
+  // Donor names/notes are PII; a blanket hospital-role bypass previously let
+  // ANY hospital account read responses for requests it did not create.
   const isOwner = doc.requestedBy.toString() === callerId;
   const isAdmin = callerRole === "admin";
-  const isHospital = callerRole === "hospital"; // hospitals can see requests they manage
 
-  if (!isOwner && !isAdmin && !isHospital) {
+  if (!isOwner && !isAdmin) {
     throw Object.assign(
       new Error("You are not authorised to view responses for this request."),
       { statusCode: 403 },

@@ -74,6 +74,16 @@ const userSchema = new Schema<IUserDocument>(
       type: Boolean,
       default: false,
     },
+    // Admin-managed account suspension flag.
+    // deactivateUser/reactivateUser $set this field; login and donor
+    // discovery enforce it. Previously this field was NOT in the schema,
+    // so Mongoose (strict mode) silently dropped the admin's update and
+    // deactivation was a no-op.
+    isActive: {
+      type: Boolean,
+      default: true,
+      index: true,
+    },
     // Organization-specific fields (hospital / bloodBank roles)
     organizationName: {
       type: String,

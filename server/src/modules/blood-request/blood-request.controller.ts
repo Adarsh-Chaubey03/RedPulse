@@ -67,8 +67,8 @@ export const createRequest = async (req: Request, res: Response): Promise<void> 
       data: doc,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    res.status(500).json({ success: false, message: "Unable to create blood request.", errors: [message] });
+    console.error("createRequest failed:", error);
+    res.status(500).json({ success: false, message: "Unable to create blood request.", errors: ["An unexpected server error occurred."] });
   }
 };
 
@@ -89,7 +89,15 @@ export const listRequests = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    const result = await listBloodRequests(parsed.data);
+    // Server-side scoping: requesters (patient / hospital / blood bank) may
+    // only list their own requests, regardless of client-supplied filters.
+    // Donors browse via /discover; admins keep the unrestricted view.
+    const opts = { ...parsed.data };
+    if (["patient", "hospital", "bloodBank"].includes(auth.role)) {
+      opts.requestedBy = auth.userId;
+    }
+
+    const result = await listBloodRequests(opts);
 
     res.status(200).json({
       success: true,
@@ -97,8 +105,8 @@ export const listRequests = async (req: Request, res: Response): Promise<void> =
       data: result,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    res.status(500).json({ success: false, message: "Unable to list blood requests.", errors: [message] });
+    console.error("listRequests failed:", error);
+    res.status(500).json({ success: false, message: "Unable to list blood requests.", errors: ["An unexpected server error occurred."] });
   }
 };
 
@@ -110,7 +118,7 @@ export const getRequest = async (req: Request, res: Response): Promise<void> => 
     if (!auth) return;
 
     const { id } = req.params;
-    const doc = await getBloodRequestById(String(id));
+    const doc = await getBloodRequestById(String(id), auth.userId, auth.role);
 
     if (!doc) {
       res.status(404).json({
@@ -127,8 +135,8 @@ export const getRequest = async (req: Request, res: Response): Promise<void> => 
       data: doc,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    res.status(500).json({ success: false, message: "Unable to retrieve blood request.", errors: [message] });
+    console.error("getRequest failed:", error);
+    res.status(500).json({ success: false, message: "Unable to retrieve blood request.", errors: ["An unexpected server error occurred."] });
   }
 };
 
@@ -166,8 +174,14 @@ export const updateStatus = async (req: Request, res: Response): Promise<void> =
     const isAuth  = message.includes("authorised");
     const isLogic = message.includes("transition") || message.includes("Invalid");
     const isNotFound = message.includes("not found");
-    const status = isAuth ? 403 : isLogic || isNotFound ? 400 : 500;
-    res.status(status).json({ success: false, message, errors: [message] });
+    const isBusinessError = isAuth || isLogic || isNotFound;
+    if (!isBusinessError) console.error("updateStatus failed:", error);
+    const status = isAuth ? 403 : isBusinessError ? 400 : 500;
+    res.status(status).json({
+      success: false,
+      message: isBusinessError ? message : "Unable to update status.",
+      errors:  [isBusinessError ? message : "An unexpected server error occurred."],
+    });
   }
 };
 
@@ -190,7 +204,13 @@ export const cancelRequest = async (req: Request, res: Response): Promise<void> 
     const isAuth     = message.includes("authorised");
     const isLogic    = message.includes("Cannot cancel") || message.includes("Invalid");
     const isNotFound = message.includes("not found");
-    const status = isAuth ? 403 : isLogic || isNotFound ? 400 : 500;
-    res.status(status).json({ success: false, message, errors: [message] });
+    const isBusinessError = isAuth || isLogic || isNotFound;
+    if (!isBusinessError) console.error("cancelRequest failed:", error);
+    const status = isAuth ? 403 : isBusinessError ? 400 : 500;
+    res.status(status).json({
+      success: false,
+      message: isBusinessError ? message : "Unable to cancel blood request.",
+      errors:  [isBusinessError ? message : "An unexpected server error occurred."],
+    });
   }
 };

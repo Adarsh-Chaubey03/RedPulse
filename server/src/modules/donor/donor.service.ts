@@ -64,6 +64,7 @@ const buildNearbyPipeline = (
       query: {
         role: "donor",
         isAvailable: true,
+        isActive: true,
         bloodGroup: { $in: compatibleGroups },
         location: { $exists: true, $ne: null },
       },
@@ -180,7 +181,7 @@ export const assertDonorEligible = async (donorId: string): Promise<{
   isVerified: boolean;
 }> => {
   const donor = await User.findById(donorId)
-    .select("role firstName lastName bloodGroup isAvailable isVerified location")
+    .select("role firstName lastName bloodGroup isAvailable isVerified isActive location")
     .lean();
 
   if (!donor) {
@@ -188,6 +189,9 @@ export const assertDonorEligible = async (donorId: string): Promise<{
   }
   if (donor.role !== "donor") {
     throw new Error("User is not a donor.");
+  }
+  if (donor.isActive === false) {
+    throw new Error("Donor account has been deactivated.");
   }
   if (!donor.isAvailable) {
     throw new Error("Donor is not currently available.");

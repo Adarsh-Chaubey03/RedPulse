@@ -44,6 +44,27 @@ const httpStatus = (err: unknown): number => {
   return 500;
 };
 
+/** Send a JSON error response. Business errors keep their message; anything
+ *  unmapped (driver/library faults) is logged server-side and answered generically. */
+const respondWithError = (
+  res: Response,
+  route: string,
+  err: unknown,
+): void => {
+  const status = httpStatus(err);
+  const message = err instanceof Error ? err.message : "Server error.";
+  if (status === 500) {
+    console.error(`${route} failed:`, err);
+    res.status(500).json({
+      success: false,
+      message,
+      errors: ["An unexpected server error occurred."],
+    });
+    return;
+  }
+  res.status(status).json({ success: false, message, errors: [message] });
+};
+
 // ─── GET /api/blood-requests/discover ────────────────────────────────────────
 // Donor discovers blood requests that are compatible with their blood group.
 
@@ -91,12 +112,7 @@ export const discoverRequests = async (
       data: result,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    res.status(httpStatus(error)).json({
-      success: false,
-      message,
-      errors: [message],
-    });
+    respondWithError(res, "donor-response", error);
   }
 };
 
@@ -154,12 +170,7 @@ export const respondToRequest = async (
       },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    res.status(httpStatus(error)).json({
-      success: false,
-      message,
-      errors: [message],
-    });
+    respondWithError(res, "donor-response", error);
   }
 };
 
@@ -184,11 +195,6 @@ export const getRequestResponses = async (
       data: doc,
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    res.status(httpStatus(error)).json({
-      success: false,
-      message,
-      errors: [message],
-    });
+    respondWithError(res, "donor-response", error);
   }
 };

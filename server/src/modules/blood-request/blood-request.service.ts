@@ -87,7 +87,12 @@ export const listBloodRequests = async (opts: ListBloodRequestsOptions) => {
       .sort({ urgency: 1, createdAt: -1 })
       .skip(skip)
       .limit(limit)
-      .populate("requestedBy", "firstName lastName email role")
+      // List responses embed donor PII (names, notes). Only the request owner
+      // or an admin may see them; the list feed returns requests without the
+      // donorResponses array. Owners retrieve them via GET /:id (owner path
+      // keeps the array) and GET /:id/responses.
+      .select("-donorResponses")
+      .populate("requestedBy", "firstName lastName role")
       .lean(),
     BloodRequest.countDocuments(filter),
   ]);
@@ -99,12 +104,14 @@ export const listBloodRequests = async (opts: ListBloodRequestsOptions) => {
 
 export const getBloodRequestById = async (
   id: string,
-): Promise<IBloodRequestDocument | null> => {
+  viewerId?: string,
+  viewerRole?: string,
+): Promise<IBloodRequestDocument | Record<string, unknown> | null> => {
   if (!mongoose.isValidObjectId(id)) return null;
 
   const doc = await BloodRequest.findById(id).populate(
     "requestedBy",
-    "firstName lastName email role",
+    "firstName lastName role",
   );
 
   if (!doc) return null;
@@ -120,7 +127,16 @@ export const getBloodRequestById = async (
     await doc.save();
   }
 
-  return doc;
+  // Donor responses contain donor PII — only the owner or an admin sees them.
+  const isOwner = !!viewerId && doc.requestedBy.toString() === viewerId;
+  const isAdmin = viewerRole === "admin";
+
+  const payload = doc.toObject();
+  if (!isOwner && !isAdmin) {
+    (payload as Record<string, unknown>).donorResponses = [];
+  }
+
+  return payload;
 };
 
 // ─── Status transition ────────────────────────────────────────────────────────

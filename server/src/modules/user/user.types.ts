@@ -36,6 +36,8 @@ export interface IUser {
   isProfileComplete: boolean;
   isVerified: boolean;
   isAvailable: boolean;
+  /** Account suspension flag managed by admins. false blocks login and donor discovery. */
+  isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
