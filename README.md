@@ -1,5 +1,9 @@
 # RedPulse
 
+![Status: Under Development](https://img.shields.io/badge/Status-Under_Development-FFA500?style=for-the-badge)
+
+> **Note:** This project is under active development. Some features are still being built — see the [Status](#status) section below.
+
 RedPulse is a full-stack web platform that connects patients, hospitals, and blood banks with nearby compatible blood donors during medical emergencies.
 
 ## The Problem It Solves
@@ -18,6 +22,13 @@ In an emergency, the hardest part of arranging blood is finding a compatible don
 - **Admin dashboard** with platform statistics, user verification, and an audit log of admin actions
 
 ## Tech Stack
+
+![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 
 **Frontend:** React 19, TypeScript, Vite, React Router, Zustand, React Hook Form with Zod validation, Axios, Google Maps
 
@@ -95,4 +106,4 @@ cd client && npm run build
 
 ## Status
 
-This project is under active development. Notifications, account settings, and donation-camp management are planned features and currently appear as placeholders. Automated tests are not yet configured.
+This project is under active development. The core flows listed under Key Features are implemented; notifications, account settings, and donation-camp management are planned features that currently appear as placeholders. Automated tests are not yet configured.
