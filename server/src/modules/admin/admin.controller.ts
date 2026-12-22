@@ -67,9 +67,17 @@ const requireAdmin = (req: Request, res: Response): string | null => {
 
 const handleServiceError = (res: Response, error: unknown): void => {
   const err = error as Error & { statusCode?: number };
-  const message = err.message || "Server error.";
-  const status  = err.statusCode ?? 500;
-  res.status(status).json({ success: false, message, errors: [message] });
+  if (err.statusCode) {
+    const message = err.message || "Server error.";
+    res.status(err.statusCode).json({ success: false, message, errors: [message] });
+    return;
+  }
+  console.error("admin route failed:", error);
+  res.status(500).json({
+    success: false,
+    message: "An unexpected server error occurred.",
+    errors: ["Please try again later."],
+  });
 };
 
 // ─── GET /api/admin/stats ─────────────────────────────────────────────────────

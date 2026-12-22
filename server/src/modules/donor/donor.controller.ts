@@ -67,12 +67,11 @@ export const getNearbyDonors = async (
       },
     });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Server error.";
+    console.error("getNearbyDonors failed:", error);
     res.status(500).json({
       success: false,
       message: "Unable to retrieve nearby donors.",
-      errors: [message],
+      errors: ["An unexpected server error occurred."],
     });
   }
 };

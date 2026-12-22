@@ -28,6 +28,25 @@ const requireBloodBank = (
   return { userId, role };
 };
 
+// ─── Shared error responder ───────────────────────────────────────────────────
+
+/** Service errors carrying statusCode keep their message; anything else is
+ *  logged and answered generically so driver faults never reach the client. */
+const respondWithInventoryError = (res: Response, route: string, error: unknown): void => {
+  const err = error as Error & { statusCode?: number };
+  const message = err.message || "Server error.";
+  if (err.statusCode) {
+    res.status(err.statusCode).json({ success: false, message, errors: [message] });
+    return;
+  }
+  console.error(`${route} failed:`, error);
+  res.status(500).json({
+    success: false,
+    message: "An unexpected server error occurred.",
+    errors: ["Please try again later."],
+  });
+};
+
 // ─── GET /api/inventory ───────────────────────────────────────────────────────
 // Returns the authenticated blood bank's full inventory (all 8 blood groups).
 
@@ -46,9 +65,7 @@ export const getMyInventory = async (req: Request, res: Response): Promise<void>
       data: { inventory: entries, queryMs },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    const e = error as { statusCode?: number };
-    res.status(e.statusCode ?? 500).json({ success: false, message, errors: [message] });
+    respondWithInventoryError(res, "inventory", error);
   }
 };
 
@@ -78,9 +95,7 @@ export const updateInventoryEntry = async (req: Request, res: Response): Promise
 
     res.status(200).json({ success: true, message: "Inventory updated successfully.", data: entry });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    const e = error as { statusCode?: number };
-    res.status(e.statusCode ?? 500).json({ success: false, message, errors: [message] });
+    respondWithInventoryError(res, "inventory", error);
   }
 };
 
@@ -105,8 +120,6 @@ export const bulkUpdateInventory = async (req: Request, res: Response): Promise<
 
     res.status(200).json({ success: true, message: "Inventory updated successfully.", data: { inventory: entries } });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Server error.";
-    const e = error as { statusCode?: number };
-    res.status(e.statusCode ?? 500).json({ success: false, message, errors: [message] });
+    respondWithInventoryError(res, "inventory", error);
   }
 };

@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import mongoose from "mongoose";
+import type { NextFunction, Request, Response } from "express";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { userRoutes } from "./modules/user/user.routes";
 import { bloodRequestRoutes } from "./modules/blood-request/blood-request.routes";
@@ -50,5 +51,28 @@ donorRoutes(router);
 inventoryRoutes(router);
 adminRoutes(router);
 app.use(router);
+
+// ─── 404 + centralised error handler ──────────────────────────────────────────
+// Unknown API paths answer JSON instead of Express's default HTML page, and
+// unhandled middleware errors (e.g. the CORS origin rejection above) return a
+// generic message — never a stack trace or driver internals.
+
+app.use((_req: Request, res: Response) => {
+  res.status(404).json({
+    success: false,
+    message: "Route not found.",
+    errors: ["The requested endpoint does not exist."],
+  });
+});
+
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error("Unhandled error:", err);
+  if (res.headersSent) return;
+  res.status(500).json({
+    success: false,
+    message: "Internal server error.",
+    errors: ["An unexpected server error occurred."],
+  });
+});
 
 export default app;

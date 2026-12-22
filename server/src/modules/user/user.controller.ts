@@ -65,6 +65,34 @@ const requireUserId = (req: Request, res: Response): string | null => {
   return userId;
 };
 
+// ─── Shared error responder ───────────────────────────────────────────────────
+
+/**
+ * Known business errors thrown by the service layer keep their message;
+ * anything else (driver/library faults) is logged and answered generically.
+ */
+const respondWithProfileError = (
+  res: Response,
+  route: string,
+  error: unknown,
+): void => {
+  const message = error instanceof Error ? error.message : "Database error.";
+  const knownValidation =
+    message.includes("Invalid") || message.includes("cannot be");
+  const knownForbidden = message.includes("only be set for donor");
+  if (knownValidation || knownForbidden) {
+    const status = knownForbidden ? 403 : 400;
+    res.status(status).json({ success: false, message, errors: [message] });
+    return;
+  }
+  console.error(`${route} failed:`, error);
+  res.status(500).json({
+    success: false,
+    message: "An unexpected server error occurred.",
+    errors: ["Please try again later."],
+  });
+};
+
 // ─── GET /api/users/me ────────────────────────────────────────────────────────
 
 export const getMyProfile = async (req: Request, res: Response): Promise<void> => {
@@ -80,8 +108,7 @@ export const getMyProfile = async (req: Request, res: Response): Promise<void> =
 
     res.status(200).json({ success: true, message: "Profile retrieved successfully.", data: sanitizeUser(user) });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Database error.";
-    res.status(500).json({ success: false, message: "Unable to retrieve profile.", errors: [message] });
+    respondWithProfileError(res, "getMyProfile", error);
   }
 };
 
@@ -110,9 +137,7 @@ export const updateMyProfile = async (req: Request, res: Response): Promise<void
 
     res.status(200).json({ success: true, message: "Profile updated successfully.", data: sanitizeUser(updated) });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Database error.";
-    const isValidation = message.includes("Invalid") || message.includes("cannot be");
-    res.status(isValidation ? 400 : 500).json({ success: false, message: isValidation ? message : "Unable to update profile.", errors: [message] });
+    respondWithProfileError(res, "updateMyProfile", error);
   }
 };
 
@@ -141,9 +166,7 @@ export const updateMyAvailability = async (req: Request, res: Response): Promise
       data: sanitizeUser(updated),
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Database error.";
-    const isForbidden = message.includes("only be set for donor");
-    res.status(isForbidden ? 403 : 500).json({ success: false, message: isForbidden ? message : "Unable to update availability.", errors: [message] });
+    respondWithProfileError(res, "updateMyAvailability", error);
   }
 };
 
@@ -170,7 +193,6 @@ export const updateMyLocation = async (req: Request, res: Response): Promise<voi
 
     res.status(200).json({ success: true, message: "Location updated successfully.", data: sanitizeUser(updated) });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Database error.";
-    res.status(500).json({ success: false, message: "Unable to update location.", errors: [message] });
+    respondWithProfileError(res, "updateMyLocation", error);
   }
 };

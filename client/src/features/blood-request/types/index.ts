@@ -52,7 +52,6 @@ export interface BloodRequest {
     _id: string;
     firstName?: string;
     lastName?: string;
-    email: string;
     role: string;
   } | string;
   patientName: string;
@@ -68,7 +67,8 @@ export interface BloodRequest {
   urgency: Urgency;
   additionalInformation?: string;
   status: RequestStatus;
-  donorResponses: DonorResponse[];
+  /** Present only for the request owner or an admin (server-enforced). */
+  donorResponses?: DonorResponse[];
   createdAt: string;
   updatedAt: string;
 }

@@ -150,6 +150,8 @@ export default function BloodRequestDetailsPage() {
   const isOwner   = user?._id === requestedById;
   const isAdmin   = user?.role === 'admin';
   const canModify = isOwner || isAdmin;
+  // Server returns donorResponses only for the owner/admin; tolerate absence.
+  const donorResponses = request.donorResponses ?? [];
 
   const statusColors = STATUS_COLORS[request.status] ?? { bg: '#f0f0f0', color: '#333' };
   const urgencyCfg   = URGENCY_CONFIG[request.urgency] ?? URGENCY_CONFIG.normal;
@@ -303,15 +305,15 @@ export default function BloodRequestDetailsPage() {
       </div>
 
       {/* Donor responses (owner / admin) */}
-      {canModify && request.donorResponses.length > 0 && (
+      {canModify && donorResponses.length > 0 && (
         <div style={{ background: '#fff', border: `1px solid ${BORDER}`, borderRadius: 10, padding: '24px 28px', marginBottom: 16 }}>
           <h3 style={{ margin: '0 0 16px', fontSize: 14, fontWeight: 700, color: '#111827', textTransform: 'uppercase', letterSpacing: 0.5 }}>
-            Donor responses ({request.donorResponses.length})
+            Donor responses ({donorResponses.length})
           </h3>
-          {request.donorResponses.map((r, i) => (
+          {donorResponses.map((r, i) => (
             <div key={r._id} style={{
               display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0',
-              borderBottom: i < request.donorResponses.length - 1 ? `1px solid ${BORDER}` : 'none',
+              borderBottom: i < donorResponses.length - 1 ? `1px solid ${BORDER}` : 'none',
             }}>
               <span style={{ width: 32, height: 32, borderRadius: '50%', background: '#fef2f2', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, fontWeight: 700, color: RED, flexShrink: 0 }}>
                 {r.bloodGroup}
