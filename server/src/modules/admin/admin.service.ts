@@ -89,6 +89,14 @@ export const getPlatformStats = async (): Promise<PlatformStats> => {
 
 // ─── List users (paginated + filtered) ───────────────────────────────────────
 
+/** Explicit pagination shape — keeps Mongoose's deeply inferred document types
+ *  out of serialized declarations (TS7056) and describes what controllers use. */
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+}
+
 export interface ListUsersOptions {
   page:           number;
   limit:          number;
@@ -99,7 +107,9 @@ export interface ListUsersOptions {
   search?:        string;
 }
 
-export const listUsers = async (opts: ListUsersOptions) => {
+export const listUsers = async (
+  opts: ListUsersOptions,
+): Promise<{ users: Record<string, unknown>[]; meta: PaginationMeta }> => {
   const { page, limit, role, isVerified, isAvailable, search } = opts;
 
   const filter: Record<string, unknown> = {};
@@ -338,7 +348,9 @@ export const getAuditLogs = async (opts: {
 
 // ─── Pending-verification users (quick list for dashboard widget) ─────────────
 
-export const getPendingVerificationUsers = async (limit = 10) => {
+export const getPendingVerificationUsers = async (
+  limit = 10,
+): Promise<Record<string, unknown>[]> => {
   return User.find(
     { isVerified: false, role: { $ne: "admin" } },
     SAFE_USER_PROJECTION,
