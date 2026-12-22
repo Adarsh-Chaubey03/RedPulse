@@ -51,10 +51,13 @@ export const getInventory = async (
   }
 
   // Emit in ALL_BLOOD_GROUPS order — same ordering the previous loop produced.
+  // The cast is needed because Mongoose's hydrated document intersection
+  // (created from the model generic) is structurally wider than our exported
+  // IInventoryEntryDocument alias; the runtime objects are the same.
   const entryMap = new Map(entries.map((e) => [e.bloodGroup, e]));
   const result = ALL_BLOOD_GROUPS.map((bg) => entryMap.get(bg)).filter(
-    (e): e is IInventoryEntryDocument => e !== undefined,
-  );
+    (e) => e !== undefined,
+  ) as IInventoryEntryDocument[];
 
   const queryMs = Date.now() - startMs;
   // Attach queryMs for controller reporting (non-standard but useful)

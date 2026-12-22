@@ -133,7 +133,7 @@ export const getBloodRequestById = async (
 
   const payload = doc.toObject();
   if (!isOwner && !isAdmin) {
-    (payload as Record<string, unknown>).donorResponses = [];
+    (payload as unknown as Record<string, unknown>).donorResponses = [];
   }
 
   return payload;
