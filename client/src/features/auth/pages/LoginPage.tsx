@@ -10,8 +10,9 @@ const DARK_BG  = '#0f1623';
 const BORDER   = '#e5e7eb';
 
 // ─── Demo role cards ─────────────────────────────────────────────────────────
-// Clicking a role card navigates to register with that role pre-selected,
-// or for donors/patients to the relevant post-login destination.
+// Clicking a role card navigates to register with that role pre-selected.
+// Admin accounts are not self-service (the register API rejects the admin
+// role), so there is deliberately no admin card here.
 const DEMO_ROLES: {
   role: string;
   name: string;
@@ -20,13 +21,12 @@ const DEMO_ROLES: {
   letter: string;
   hoverColor: string;
   // where clicking the card takes the user
-  action: 'register-donor' | 'register-patient' | 'register-hospital' | 'register-bloodBank' | 'register-admin';
+  action: 'register-donor' | 'register-patient' | 'register-hospital' | 'register-bloodBank';
 }[] = [
   { role: 'Donor',      name: 'Maya Thompson',       letter: '🩸', iconBg: '#fef2f2', iconColor: RED,       hoverColor: RED,       action: 'register-donor'     },
   { role: 'Patient',    name: 'Jordan Miller',        letter: '👤', iconBg: '#eff6ff', iconColor: '#2563eb', hoverColor: '#2563eb', action: 'register-patient'   },
   { role: 'Hospital',   name: "St. Mary's Hospital",  letter: '🏥', iconBg: '#f0fdf4', iconColor: '#16a34a', hoverColor: '#16a34a', action: 'register-hospital'  },
   { role: 'Blood Bank', name: 'Northstar Blood Bank', letter: '🏦', iconBg: '#fffbeb', iconColor: '#d97706', hoverColor: '#d97706', action: 'register-bloodBank' },
-  { role: 'Admin',      name: 'Alex Morgan',          letter: '⚙️', iconBg: '#f3f4f6', iconColor: '#6b7280', hoverColor: '#6b7280', action: 'register-admin'     },
 ];
 
 const roleMap: Record<string, string> = {

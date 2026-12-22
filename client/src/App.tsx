@@ -135,16 +135,16 @@ export default function App() {
           <Route path="/blood-requests/:id" element={<Lazy><BloodRequestDetailsPage /></Lazy>} />
 
           {/* Blood bank */}
-          <Route path="/inventory"      element={<Lazy><InventoryPage /></Lazy>} />
-          <Route path="/donation-camps" element={<Lazy><DonationCampsPage /></Lazy>} />
+          <Route path="/inventory"      element={<ProtectedRoute roles={['bloodBank', 'admin']}><Lazy><InventoryPage /></Lazy></ProtectedRoute>} />
+          <Route path="/donation-camps" element={<ProtectedRoute roles={['bloodBank', 'admin']}><Lazy><DonationCampsPage /></Lazy></ProtectedRoute>} />
 
           {/* Hospital */}
-          <Route path="/find-donors" element={<Lazy><FindDonorsPage /></Lazy>} />
+          <Route path="/find-donors" element={<ProtectedRoute roles={['hospital', 'patient', 'admin']}><Lazy><FindDonorsPage /></Lazy></ProtectedRoute>} />
 
           {/* Admin */}
-          <Route path="/admin/users"        element={<Lazy><AdminUsersPage /></Lazy>} />
-          <Route path="/admin/verification" element={<Lazy><AdminVerificationPage /></Lazy>} />
-          <Route path="/admin/analytics"    element={<Lazy><AdminAnalyticsPage /></Lazy>} />
+          <Route path="/admin/users"        element={<ProtectedRoute roles={['admin']}><Lazy><AdminUsersPage /></Lazy></ProtectedRoute>} />
+          <Route path="/admin/verification" element={<ProtectedRoute roles={['admin']}><Lazy><AdminVerificationPage /></Lazy></ProtectedRoute>} />
+          <Route path="/admin/analytics"    element={<ProtectedRoute roles={['admin']}><Lazy><AdminAnalyticsPage /></Lazy></ProtectedRoute>} />
 
           {/* Shared */}
           <Route path="/profile"       element={<Lazy><ProfilePage /></Lazy>} />
